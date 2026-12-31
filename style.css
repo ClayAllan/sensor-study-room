@@ -60,10 +60,10 @@ input::placeholder,textarea::placeholder{color:#77847c}
 .examBar b{font-variant-numeric:tabular-nums;color:var(--pine);font-size:15px}
 .examBar.over b{color:var(--rust)}
 .examPicked{background:#e7f2ec!important;border-color:#538e78!important;color:var(--ink)}
-.figWrap{position:relative;margin-bottom:19px}
-.figWrap .diagram{margin-bottom:0}
-.figTools{position:absolute;right:10px;top:10px;gap:6px;z-index:2}
-.figTools button{height:32px;padding:0 10px;border-radius:8px;background:#fffffadd;border:1px solid #cdd8ce;font-size:12.5px;color:#275345;backdrop-filter:blur(4px)}
+.figWrap{margin-bottom:19px}
+.figWrap .diagram{margin-bottom:0;padding:10px 8px}
+.figTools{justify-content:flex-end;gap:6px;margin-bottom:8px}
+.figTools button{height:32px;padding:0 10px;border-radius:8px;background:var(--white);border:1px solid #cdd8ce;font-size:12.5px;color:#275345}
 .fig .fig-ans{opacity:0;transition:opacity .2s;pointer-events:none}
 .fig.revealed .fig-ans{opacity:1}
 .kpiGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
@@ -93,8 +93,8 @@ html{overscroll-behavior-x:contain}
 textarea{font-size:16px;display:block;height:auto;resize:vertical;min-height:100px}
 .actions{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.moves{margin:16px 4px 5px}.tip{font-size:13px;color:var(--grey);text-align:center}
 .explain{background:#edf5ec;padding:21px 24px;border-radius:14px;margin:20px 0 8px;scroll-margin:16px}.explain.review{background:#fbf0e4}.review b{color:#964725}
-.explain b,.explain small{gap:8px}.explain small{font-size:13px}.explain p{margin:10px 0 15px}.answer{font-weight:600;margin-top:8px;font-size:18px;line-height:1.8}.mine{padding:13px 18px;background:#f5f5ef;border-radius:10px}.mine small{display:block}
-.diagram{position:relative;width:100%;background:#f7f8f3;border:1px solid var(--line);border-radius:12px;margin-bottom:19px;cursor:zoom-in}.diagram>svg:last-child{position:absolute;right:10px;top:10px}.fig{width:100%;max-width:540px;margin:auto;display:block;font:15px "Segoe UI","Microsoft YaHei",sans-serif}
+.explain b,.explain small{gap:8px}.explain small{font-size:13px}.explain p{margin:10px 0 15px}.answer{font-weight:600;margin-top:8px;font-size:18px;line-height:1.8}.answer sub,.answer sup{font-size:.74em;line-height:0}.mine{padding:13px 18px;background:#f5f5ef;border-radius:10px}.mine small{display:block}
+.diagram{position:relative;width:100%;background:#f7f8f3;border:1px solid var(--line);border-radius:12px;margin-bottom:19px;cursor:zoom-in}.fig{width:100%;max-width:540px;margin:auto;display:block;font:15px "Segoe UI","Microsoft YaHei",sans-serif}.modalBody .fig{background:#f7f8f3;border:1px solid var(--line);border-radius:12px;padding:10px 8px;margin-bottom:14px}
 .report{grid-template-columns:1.15fr 1fr}.report h2{margin-bottom:10px}.report .counts>*{padding-right:15px}
 .chapter{width:100%;display:grid;grid-template-columns:1.6fr 1fr 96px;gap:12px;padding:15px 0;text-align:left}.chapter+.chapter{border-top:1px solid var(--line)}.chapter b{font-size:15px;font-weight:550}.chapter small{text-align:right;font-variant-numeric:tabular-nums}.head{margin:5px 0 20px}.recap h1{margin:16px 0 20px}
 dialog{color:var(--ink);width:min(92vw,590px);max-height:87dvh;max-width:96vw;padding:0;overscroll-behavior:contain;box-shadow:0 24px 100px #102a2444}
@@ -188,8 +188,8 @@ html[data-theme="dark"] .rules .math{background:#142520;color:#7fd6b5}
 html[data-theme="dark"] .numbers .answered{background:#1b3b2f;color:#88e0b9;border-color:#377c61}
 html[data-theme="dark"] .numbers .filled{background:#1a313d;color:#8ec8e3;border-color:#3b6f8a}
 html[data-theme="dark"] .numbers .wrong{background:#3b2319;color:#f3a581;border-color:#a35b3a}
-html[data-theme="dark"] .diagram{background:#dce7e1;border-color:#2e453d}
-html[data-theme="dark"] .figTools button{background:#172520e6;border-color:#365248;color:#d5e6de}
+html[data-theme="dark"] .diagram,html[data-theme="dark"] .modalBody .fig{background:#dce7e1;border-color:#2e453d}
+html[data-theme="dark"] .figTools button{background:#1b2c27;border-color:#365248;color:#d5e6de}
 html[data-theme="dark"] .device{opacity:.9;filter:brightness(.92) contrast(1.04)}
 html[data-theme="dark"] #warn{background:#472f16;color:#ffd8a6}
 html[data-theme="dark"] #notice{background:#275a48;color:#f5fff9}

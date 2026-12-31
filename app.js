@@ -7,6 +7,7 @@ const scopes=['全部题目','核心考点','尚未练习','待重练','到期�
 const navs=['练习','背诵','错题','学情'], key='sensor-room-v1', themeKey='sensor-room-theme', letters='ABCD', wait=[1,2,4,7];
 function esc(s){return String(s??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t]))}
 const rich=s=>esc(s).replace(/\n/g,'<br>');
+const fmtAns=q=>q.id.startsWith('F')?prettyMath(q.a):rich(q.a);
 function button(action,label,cls='',extra=''){return `<button data-go="${esc(action)}" class="${cls}" ${extra}>${label}</button>`}
 const go=(a,t,cls='primary')=>button(a,t+icon('arrow'),cls);
 const fresh=()=>({v:1,log:[],stars:{},round:null});
@@ -24,7 +25,7 @@ function paintThemeBtn(){
  btn.innerHTML=icon(dark?'sun':'moon',18);
  btn.setAttribute('aria-label',dark?'切换到浅色主题':'切换到深色主题');
  btn.title=dark?'切换到浅色主题':'切换到深色主题';
- const meta=$('#themeColor');if(meta)meta.content=dark?'#121c19':'#f7f7f0';
+ const meta=$('#themeColor');if(meta)meta.content=dark?'#121c19':'#f7f7f1';
 }
 function toggleTheme(){
  const next=isDark()?'light':'dark';
@@ -52,10 +53,13 @@ function valid(s){
  if(!r||!Array.isArray(r.ids)||!r.ids.length||new Set(r.ids).size!==r.ids.length||!Number.isInteger(r.i)||r.i<0||r.i>=r.ids.length||!['练习','背诵','模考'].includes(r.mode)||!r.work||typeof r.work!=='object'||Array.isArray(r.work))return false;
  if(r.limit!==undefined&&(!Number.isInteger(r.limit)||r.limit<0||r.limit>600))return false;
  if(r.startedAt!==undefined&&(!Number.isSafeInteger(r.startedAt)||r.startedAt<=0))return false;
+ if(r.finishedAt!==undefined&&(!Number.isSafeInteger(r.finishedAt)||r.finishedAt<=0))return false;
+ if(r.elapsedMs!==undefined&&(!Number.isSafeInteger(r.elapsedMs)||r.elapsedMs<0))return false;
+ if(r.resumedAt!==undefined&&(!Number.isSafeInteger(r.resumedAt)||r.resumedAt<=0))return false;
  if(r.submitted!==undefined&&typeof r.submitted!=='boolean')return false;
  return r.ids.every(id=>{
   const q=by.get(id),w=r.work[id];
-  if(typeof id!=='string'||!q||!w||!!q.options!==!!w.order||typeof w.user!=='string'||(w.ok!==undefined&&typeof w.ok!=='boolean')||(w.open!==undefined&&typeof w.open!=='boolean')||(w.figOpen!==undefined&&typeof w.figOpen!=='boolean'))return false;
+  if(typeof id!=='string'||!q||!w||!!q.options!==!!w.order||typeof w.user!=='string'||(w.ok!==undefined&&typeof w.ok!=='boolean')||(w.open!==undefined&&typeof w.open!=='boolean')||(w.figOpen!==undefined&&typeof w.figOpen!=='boolean')||(w.time!==undefined&&(!Number.isSafeInteger(w.time)||w.time<=0)))return false;
   if(w.order&&(!q.options||!Array.isArray(w.order)||w.order.length!==q.options.length||new Set(w.order).size!==q.options.length||!w.order.every(v=>q.options.includes(v))))return false;
   return true
  })
@@ -97,11 +101,25 @@ function fmtClock(ms){
  const neg=ms<0,sec=Math.floor(Math.abs(ms)/1000),m=Math.floor(sec/60),s=sec%60;
  return (neg?'+':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')
 }
+function examElapsed(r){
+ if(!r)return 0;
+ if(r.elapsedMs!==undefined)return r.elapsedMs+(r.resumedAt?Math.max(0,Date.now()-r.resumedAt):0);
+ return r.startedAt?Math.max(0,(r.finishedAt||Date.now())-r.startedAt):0
+}
+function pauseExamTimer(r){
+ if(isExamLive(r)&&r.resumedAt){r.elapsedMs=examElapsed(r);delete r.resumedAt}
+}
+function resumeExamTimer(r){
+ if(isExamLive(r)&&!r.resumedAt){
+  if(r.elapsedMs===undefined)r.elapsedMs=r.startedAt?Math.max(0,Date.now()-r.startedAt):0;
+  r.resumedAt=Date.now()
+ }
+}
 function stopExamTick(){if(examTick){clearInterval(examTick);examTick=null}}
 function syncExamClock(){
  const r=state.round,el=$('#examClock');
  if(!isExamLive(r)||!el)return stopExamTick();
- const elapsed=Date.now()-(r.startedAt||Date.now());
+ const elapsed=examElapsed(r);
  if(r.limit){
   const rem=r.limit*60000-elapsed;
   el.textContent=rem>=0?'剩余 '+fmtClock(rem):'已超时 '+fmtClock(-rem);
@@ -142,6 +160,7 @@ function homeHash(tab){
  return ''
 }
 function openHome(tab='练习',reset=true){
+ if(isExamLive(state.round)&&state.round.resumedAt){pauseExamTimer(state.round);save()}
  if(reset)f=defaults();
  if(tab==='学情'){syncHash('stats');return report()}
  if(tab==='错题')f.scope='待重练';
@@ -231,7 +250,7 @@ function launch(){
  state.round={ids,i:0,mode:kind,work:Object.fromEntries(ids.map(id=>{
   let q=by.get(id);return [id,{user:'',order:q.options?shuffled(q.options):undefined}]
  }))};
- if(kind==='模考'){state.round.startedAt=Date.now();state.round.submitted=false;if(limit)state.round.limit=limit}
+ if(kind==='模考'){const now=Date.now();state.round.startedAt=now;state.round.elapsedMs=0;state.round.resumedAt=now;state.round.submitted=false;if(limit)state.round.limit=limit}
  resume()
 }
 function buildExam(kind){
@@ -283,6 +302,7 @@ function handinPrompt(){
 function submitExam(){
  const r=state.round;
  if(!isExamLive(r))return;
+ pauseExamTimer(r);
  r.submitted=true;r.finishedAt=Date.now();
  const now=Date.now();
  let firstPending=-1;
@@ -290,7 +310,7 @@ function submitExam(){
   const q=by.get(id),w=r.work[id];
   const subjective=['简答','识图'].includes(q.type);
   if(subjective){
-   w.open=true;
+   w.open=true;delete w.figOpen;
    if(firstPending===-1)firstPending=idx
   }else{
    const ok=q.options||q.type==='判断'?w.user===q.a:judge(q,w.user);
@@ -311,7 +331,8 @@ function resume(){
  let r=state.round,q=nowQ(),w=work(),card=r.mode==='背诵',examLive=isExamLive(r),examPost=r.mode==='模考'&&r.submitted,
  graded=w.ok!==undefined,open=!examLive&&(graded||w.open),
  self=card||['简答','识图'].includes(q.type),total=r.ids.length,
- figShown=!examLive&&(open||!!w.figOpen);
+ figShown=!examLive&&(w.figOpen??open);
+ if(examLive)resumeExamTimer(r);
  mode=r.mode==='背诵'?'背诵':'练习';
  const opts=w.order||(q.type==='判断'?['正确','错误']:null);
  let body='';
@@ -334,8 +355,8 @@ function resume(){
  if(open){
   body+=`<section id="solution" class="explain ${graded&&!w.ok?'review':''}">
    <div class="between"><b>${icon(!graded?'book':w.ok?'tick':'reload')}${status}</b>
-   ${!graded&&!examPost?button('hide',icon('flip',15)+'再背一次','link'):!w.ok&&q.type==='填空'&&w.user?button('accept','同义答案，算对','link'):''}</div>
-   <div class="answer">${opts?letters[opts.indexOf(q.a)]+'.　':''}${rich(q.a)}${esc(unit)}</div>
+   ${!graded&&!examPost?button('hide',icon('flip',15)+'再背一次','link'):!w.ok&&q.type==='填空'&&w.user.trim()?button('accept','同义答案，算对','link'):''}</div>
+   <div class="answer">${opts?letters[opts.indexOf(q.a)]+'.　':''}${fmtAns(q)}${esc(unit)}</div>
    <p>${rich(q.why)}</p>
    <small>${icon('book',15)}${esc(q.src)}</small></section>`;
  }
@@ -345,8 +366,8 @@ function resume(){
   self?`<span class="sub">先独立回忆，再核对要点</span>${button('reveal',icon('flip')+(card?'翻看答案':'对照答案'),'primary','title="快捷键 空格"')}`:
   `<span class="sub">${opts?'选择后立即判分':'按回车也可提交'}</span>${button('skip',icon('eye')+'看解析并重练','link muted')}`;
  const examHeader=examLive?`<div class="examBar"><span class="row">${icon('clock',17)}<b id="examClock">计时中</b><span>已填 ${filled(r)} / ${total}</span></span>${button('handin','交卷核对','outline compact')}</div>`:
-  examPost?`<div class="examBar"><span class="row">${icon('tick',17)}<b>已交卷复盘</b><span>用时 ${fmtClock((r.finishedAt||Date.now())-(r.startedAt||Date.now()))} · 待自评 ${total-done(r)} 题</span></span>${done(r)===total?button('summary','查看总评','primary compact'):button('blank','跳到待自评','outline compact')}</div>`:'';
- const figHtml=q.fig?`<div class="figWrap">${button('expand',figure(q,figShown),'diagram','aria-label="放大示意图"')}<div class="figTools">${!examLive&&q.hasMask?button('mask',icon(figShown?'eyeOff':'eye',14)+(figShown?'遮标注':'显标注'),'','title="切换示意图答案标注"'):''}${button('expand',icon('expand',14)+'放大')}</div></div>`:'';
+  examPost?`<div class="examBar"><span class="row">${icon('tick',17)}<b>已交卷复盘</b><span>用时 ${fmtClock(examElapsed(r))} · 待自评 ${total-done(r)} 题</span></span>${done(r)===total?button('summary','查看总评','primary compact'):button('blank','跳到待自评','outline compact')}</div>`:'';
+ const figHtml=q.fig?`<div class="figWrap"><div class="figTools">${!examLive&&q.hasMask?button('mask',icon(figShown?'eyeOff':'eye',14)+(figShown?'遮标注':'显标注'),'','title="切换示意图答案标注"'):''}${button('expand',icon('expand',14)+'放大')}</div>${button('expand',figure(q,figShown),'diagram','aria-label="放大示意图"')}</div>`:'';
  const pct=(examLive?filled(r):done(r))*100/total;
  render(r.mode==='背诵'?'背诵':'练习',`<div class="roundNav between">${button('back',icon('prev')+'暂停返回','link')}
  <div class="row"><span class="sub">${r.i+1} / ${total}</span>${!examLive?button('formula',icon('book',15)+'公式','outline compact','title="查看闭卷公式速查"'):''}${button('sheet',icon('menu')+'答题卡','outline compact')}</div></div>
@@ -369,23 +390,36 @@ function showAnswer(){
 function commit(ok){
  if(work().ok!==undefined)return;
  const r=state.round,q=nowQ(),w=work();
- w.ok=ok;w.time=Date.now();
+ w.ok=ok;w.time=Date.now();delete w.figOpen;
  state.log.push({id:q.id,mode:r.mode,user:w.user,time:w.time,ok});
  indexLog();resume();showAnswer()
 }
 function normalize(v){return String(v).normalize('NFKC').toLowerCase().replace(/[−﹣–]/g,'-').replace(/\s+/g,'').replace(/[。.]$/,'')}
 function unitVariants(u){
  if(!u||u==='无量纲')return [];
+ const rules=[
+  [/[μµ]/g,'u'],
+  [/με/g,'uε'],
+  [/με/g,'ue'],
+  [/°c/g,'c'],
+  [/[ωΩ]/g,'ohm'],
+  [/[ωΩ]/g,'欧'],
+  [/m\/s2/g,'m/s^2'],
+  [/10-11/g,'10^-11'],
+  [/pa-1/g,'pa^-1'],
+  [/n·mm/g,'n*mm'],
+  [/n·mm/g,'nmm']
+ ];
  const set=new Set([normalize(u)]);
- for(const s of [...set]){
-  set.add(s.replace(/[μµ]/g,'u'));
-  set.add(s.replace(/με/g,'uε'));
-  set.add(s.replace(/με/g,'ue'));
-  set.add(s.replace(/°c/g,'c'));
-  set.add(s.replace(/[ωΩ]/g,'ohm'));
-  set.add(s.replace(/m\/s2/g,'m/s^2'));
-  set.add(s.replace(/n·mm/g,'n*mm'));
-  set.add(s.replace(/n·mm/g,'nmm'));
+ let changed=true;
+ while(changed){
+  changed=false;
+  for(const s of [...set]){
+   for(const [re,rep] of rules){
+    const next=s.replace(re,rep);
+    if(next!==s&&!set.has(next)){set.add(next);changed=true}
+   }
+  }
  }
  return [...set].filter(Boolean).sort((a,b)=>b.length-a.length)
 }
@@ -433,7 +467,7 @@ function next(blank=false){
 }
 function summary(){
  let r=state.round,miss=r.ids.filter(id=>!r.work[id].ok);
- const timeNote=r.mode==='模考'&&r.startedAt?`<p class="sub">闭卷用时 ${fmtClock((r.finishedAt||Date.now())-r.startedAt)} · 客观题自动批改，主观题已计入自评</p>`:'';
+ const timeNote=r.mode==='模考'&&r.startedAt?`<p class="sub">闭卷用时 ${fmtClock(examElapsed(r))} · 客观题自动批改，主观题已计入自评</p>`:'';
  render(r.mode==='背诵'?'背诵':'练习',`<div class="between head">${button('finish',icon('prev')+'结束本轮','link')}${button('sheet',icon('menu')+'答题卡','outline compact')}</div>
  <section class="panel recap"><div class="kicker">${icon('tick')}本轮完成</div>
  <h1>${r.mode==='背诵'?'记住':'通过'} ${r.ids.length-miss.length} / ${r.ids.length} 题</h1>
@@ -472,7 +506,7 @@ function record(i){
  const x=state.log[i],q=by.get(x.id);
  modal('作答回顾',`<small>${new Date(x.time).toLocaleString('zh-CN')} · ${x.mode} · ${x.ok?'通过':'待重练'}</small><h3>${rich(q.q)}</h3>
  ${q.fig?figure(q,true):''}<p>我的作答　${rich(x.user)||'未填写'}</p>
- <div class="explain"><b>${rich(q.a)}${esc(fmtUnit(q))}</b><p>${rich(q.why)}</p><small>${esc(q.src)}</small></div>${button('one:'+q.id,'再练一遍','primary')}`)
+ <div class="explain"><b>${fmtAns(q)}${esc(fmtUnit(q))}</b><p>${rich(q.why)}</p><small>${esc(q.src)}</small></div>${button('one:'+q.id,'再练一遍','primary')}`)
 }
 
 function storage(){
@@ -562,8 +596,8 @@ function dispatchAction(action){
  case 'pick':work().user=(work().order||['正确','错误'])[+p];commit(work().user===nowQ().a);break;
  case 'submit':submit();break;
  case 'skip':commit(false);break;
- case 'reveal':work().open=true;resume();showAnswer();break;
- case 'hide':work().open=false;resume();break;
+ case 'reveal':work().open=true;delete work().figOpen;resume();showAnswer();break;
+ case 'hide':work().open=false;delete work().figOpen;resume();break;
  case 'remember':commit(true);break;
  case 'miss':commit(false);break;
  case 'accept':{
@@ -572,7 +606,7 @@ function dispatchAction(action){
   if(x){x.ok=w.ok=true;indexLog();resume();showAnswer()}break
  }
  case 'expand':{
-  const q=nowQ(),w=work(),shown=!isExamLive(r)&&(w.ok!==undefined||!!w.open||!!w.figOpen);
+  const q=nowQ(),w=work(),shown=!isExamLive(r)&&(w.figOpen??(w.ok!==undefined||!!w.open));
   modal('结构示意图',figure(q,shown)+`<p>${rich(q.q)}</p>`,true);break
  }
  case 'formula':modal('闭卷公式速查',formulaBook(),true);break;
@@ -599,8 +633,18 @@ root.addEventListener('input',e=>{
  if(t.id==='word'){f.word=t.value;update()}
  if(t.id==='entry'){work().user=t.value;saveSoon()}
 });
-window.addEventListener('pagehide',()=>{if(saveTimer)save()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveTimer)save()});
+window.addEventListener('pagehide',()=>{
+ if(isExamLive(state.round)&&state.round.resumedAt){pauseExamTimer(state.round);save()}
+ else if(saveTimer)save()
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden'){
+  if(isExamLive(state.round)&&state.round.resumedAt){pauseExamTimer(state.round);save()}
+  else if(saveTimer)save()
+ }else if(document.body.classList.contains('in-round')&&isExamLive(state.round)){
+  resumeExamTimer(state.round);syncExamClock();save()
+ }
+});
 document.addEventListener('keydown',e=>{
  if(dialog.open||!$('.question')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.repeat)return;
  if(e.target.matches?.('input, textarea')){
@@ -615,7 +659,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='2')$('[data-go="remember"]')?.click();
  }
  if(e.key==='Enter'&&!e.target.matches?.('button'))$('[data-go="next"]')?.click();
- if(e.key===' '&&!e.target.matches?.('button')){e.preventDefault();$('[data-go="reveal"]')?.click()}
+ if(e.key===' '&&!e.target.matches?.('button')){const b=$('[data-go="reveal"]');if(b){e.preventDefault();b.click()}}
 });
 let swipe;
 root.addEventListener('touchstart',e=>{

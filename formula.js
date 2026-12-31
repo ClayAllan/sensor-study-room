@@ -46,6 +46,7 @@ function prettyMath(s){
   .replace(/s组|ȳ组/g,m=>m[0]+'<sub>组</sub>')
   .replace(/s_dᵢ/g,'s<sub>di</sub>')
   .replace(/E_c/g,'E<sub>c</sub>')
+  .replace(/\bTc\b/g,'T<sub>c</sub>')
   .replace(/ξ([LHRa]{1,2})/g,'ξ<sub>$1</sub>')
   .replace(/([₀₁₂₃₄₅₆₇₈₉ᵢⱼₙₘₐₓᵤₗₜₒₛₕ]+)/g,m=>'<sub>'+[...m].map(c=>subMap[c]||c).join('')+'</sub>')
   .replace(/²/g,'<sup>2</sup>')

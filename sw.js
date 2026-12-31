@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'sensor-room-v2';
+const CACHE = 'sensor-room-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const ASSETS = [
   './figures.js',
   './formula.js',
   './mark.svg',
+  './icon-192.png',
+  './icon-512.png',
   './site.webmanifest'
 ];
 
