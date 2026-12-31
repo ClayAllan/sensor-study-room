@@ -97,7 +97,7 @@ html{overscroll-behavior-x:contain}
 .kpItem{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:10px;background:#fffff9cc;border:1px solid #d5e3d7;cursor:pointer;line-height:1.65;font-size:16px;color:var(--ink)}
 .kpItem input{margin:4px 0 0;width:17px;height:17px;flex-shrink:0;accent-color:var(--pine)}
 .kpItem:has(input:checked){background:#e2f2e7;border-color:#84b898}
-.kpItem b{color:var(--pine);margin-right:2px}
+.kpItem b{display:inline;color:var(--pine);margin-right:4px}
 .kpList{margin:10px 0 4px;padding-left:20px;display:grid;gap:6px;font-size:17px;font-weight:580;line-height:1.75;color:var(--ink)}
 .statChips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
 .chip{font-size:13px;padding:4px 11px;border-radius:99px;background:#f0f4ee;color:var(--char);border:1px solid var(--line);font-variant-numeric:tabular-nums}
