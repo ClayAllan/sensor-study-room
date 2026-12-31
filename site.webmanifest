@@ -1,0 +1,18 @@
+{
+  "name": "传感器自习室 · 期末复习",
+  "short_name": "传感器自习室",
+  "description": "传感器技术及应用 A 期末自习室：分章刷题、翻卡背诵、闭卷模考与结构识图。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f7f1",
+  "theme_color": "#175443",
+  "icons": [
+    {
+      "src": "./mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

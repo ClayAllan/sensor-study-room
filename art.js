@@ -21,6 +21,9 @@ const lines={
  download:'M12 3v13m-6-6 6 6 6-6M4 15v5h16v-5',
  plus:'M4 12h16M12 4v16',chart:'M4 3v17h17M8 15l4-6 4 3 5-7',
  expand:'M15 4h5v5M9 20H4v-5M20 4l-7 7m-9 9 7-7',corner:'M6 18 18 6M6 6h12v12',
+ sun:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0-6v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4',
+ moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
+ eyeOff:'M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M6.5 6.8C4.4 8.2 3 10.1 2 12c2.4 4.2 6 6.5 10 6.5 1.8 0 3.5-.5 5-1.4M9.9 5.3c.7-.2 1.4-.3 2.1-.3 4 0 7.6 2.3 10 6.5-.7 1.3-1.6 2.5-2.7 3.4',
 };
 function icon(k,n=18){
  return `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${lines[k]}"/></svg>`

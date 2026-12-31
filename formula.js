@@ -39,6 +39,18 @@ const sheets=[
  '对频率式取对数再微分。小变化可用一阶近似，变化较大时直接比较新旧频率。若其他条件不变，增刚度升频，增质量降频。','第十一章周三版 · 第 4–6 页']
 ];
 sheets.forEach(([ch,tag,q,a,why,src],i)=>BANK.push({id:'F'+String(i+1).padStart(2,'0'),ch,tag,q,a,why,src,type:'简答',core:true}));
+function prettyMath(s){
+ const subMap={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','ᵢ':'i','ⱼ':'j','ₙ':'n','ₘ':'m','ₐ':'a','ₓ':'x','ᵤ':'u','ₗ':'l','ₜ':'t','ₒ':'o','ₛ':'s','ₕ':'h'};
+ return esc(s)
+  .replace(/YFS/g,'Y<sub>FS</sub>')
+  .replace(/s组|ȳ组/g,m=>m[0]+'<sub>组</sub>')
+  .replace(/s_dᵢ/g,'s<sub>di</sub>')
+  .replace(/E_c/g,'E<sub>c</sub>')
+  .replace(/ξ([LHRa]{1,2})/g,'ξ<sub>$1</sub>')
+  .replace(/([₀₁₂₃₄₅₆₇₈₉ᵢⱼₙₘₐₓᵤₗₜₒₛₕ]+)/g,m=>'<sub>'+[...m].map(c=>subMap[c]||c).join('')+'</sub>')
+  .replace(/²/g,'<sup>2</sup>')
+  .replace(/\n/g,'<br>')
+}
 function formulaBook(){
- return '<p class="sub">展开查看推导要点，也可以单独默写一题。YFS 表示满量程输出。</p>'+sheets.map(([ch,title,q,a,why],i)=>`<details class="rules" ${i===0?'open':''}><summary>第${ch}章 · ${title}</summary><p class="math">${rich(a)}</p><p>${why}</p>${button('one:F'+String(i+1).padStart(2,'0'),'默写这道题'+icon('arrow'),'link')}</details>`).join('')
+ return '<p class="sub">展开查看公式与适用条件，也可以单独默写一题。Y<sub>FS</sub> 表示满量程输出。</p>'+sheets.map(([ch,title,q,a,why],i)=>`<details class="rules" ${i===0?'open':''}><summary>第${ch}章 · ${title}</summary><p class="math">${prettyMath(a)}</p><p>${esc(why)}</p>${button('one:F'+String(i+1).padStart(2,'0'),'默写这道题'+icon('arrow'),'link')}</details>`).join('')
 }
