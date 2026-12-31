@@ -41,17 +41,18 @@ const sheets=[
 sheets.forEach(([ch,tag,q,a,why,src],i)=>BANK.push({id:'F'+String(i+1).padStart(2,'0'),ch,tag,q,a,why,src,type:'简答',core:true}));
 function prettyMath(s){
  const subMap={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','ᵢ':'i','ⱼ':'j','ₙ':'n','ₘ':'m','ₐ':'a','ₓ':'x','ᵤ':'u','ₗ':'l','ₜ':'t','ₒ':'o','ₛ':'s','ₕ':'h'};
+ const supMap={'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁻':'−'};
  return esc(s)
   .replace(/YFS/g,'Y<sub>FS</sub>')
   .replace(/s组|ȳ组/g,m=>m[0]+'<sub>组</sub>')
   .replace(/s_dᵢ/g,'s<sub>di</sub>')
-  .replace(/E_c/g,'E<sub>c</sub>')
+  .replace(/\b([A-Za-z])_([A-Za-z0-9]{1,3})\b/g,'$1<sub>$2</sub>')
   .replace(/\bTc\b/g,'T<sub>c</sub>')
   .replace(/ξ([LHRa]{1,2})/g,'ξ<sub>$1</sub>')
   .replace(/([₀₁₂₃₄₅₆₇₈₉ᵢⱼₙₘₐₓᵤₗₜₒₛₕ]+)/g,m=>'<sub>'+[...m].map(c=>subMap[c]||c).join('')+'</sub>')
-  .replace(/²/g,'<sup>2</sup>')
+  .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g,m=>'<sup>'+[...m].map(c=>supMap[c]||c).join('')+'</sup>')
   .replace(/\n/g,'<br>')
 }
 function formulaBook(){
- return '<p class="sub">展开查看公式与适用条件，也可以单独默写一题。Y<sub>FS</sub> 表示满量程输出。</p>'+sheets.map(([ch,title,q,a,why],i)=>`<details class="rules" ${i===0?'open':''}><summary>第${ch}章 · ${title}</summary><p class="math">${prettyMath(a)}</p><p>${esc(why)}</p>${button('one:F'+String(i+1).padStart(2,'0'),'默写这道题'+icon('arrow'),'link')}</details>`).join('')
+ return '<p class="sub">展开查看公式与适用条件，也可以单独默写一题。Y<sub>FS</sub> 表示满量程输出。</p>'+sheets.map(([ch,title,q,a,why],i)=>`<details class="rules" ${i===0?'open':''}><summary>第${ch}章 · ${title}</summary><p class="math">${prettyMath(a)}</p><p>${prettyMath(why)}</p>${button('one:F'+String(i+1).padStart(2,'0'),'默写这道题'+icon('arrow'),'link')}</details>`).join('')
 }

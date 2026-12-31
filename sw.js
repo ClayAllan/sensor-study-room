@@ -1,9 +1,10 @@
 'use strict';
-const CACHE = 'sensor-room-v3';
+const CACHE = 'sensor-room-v4';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
+  './store.js',
   './app.js',
   './art.js',
   './bank.js',
