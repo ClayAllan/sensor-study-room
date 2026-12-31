@@ -80,12 +80,28 @@ function render(tab,html,narrow=false){
  $('#tabs').innerHTML=navs.map(t=>button(t,t,tab===t?'on':'',tab===t?'aria-current="page"':'')).join('');
  root.innerHTML=html;window.scrollTo(0,0)
 }
+const fmtUnit=q=>q.unit&&q.unit!=='无量纲'?' '+q.unit:'';
+function syncHash(h){
+ const next=h?'#'+h:'',url=location.pathname+location.search+next;
+ if(location.hash!==next){try{history.replaceState(null,'',url)}catch{}}
+}
+function homeHash(tab){
+ if(tab==='背诵')return 'cards';
+ if(tab==='错题')return 'mistakes';
+ if(tab==='学情')return 'stats';
+ if(f.scope==='全部题目'&&!f.word){
+  if(f.ch===0&&f.type==='识图')return 'figures';
+  if(f.ch===2&&f.type==='计算')return 'calibration';
+ }
+ return ''
+}
 function openHome(tab='练习',reset=true){
  if(reset)f=defaults();
- if(tab==='学情')return report();
+ if(tab==='学情'){syncHash('stats');return report()}
  if(tab==='错题')f.scope='待重练';
  mode=tab==='背诵'?'背诵':'练习';
  if(tab==='背诵'&&reset)f.scope='核心考点';
+ syncHash(homeHash(tab));
  const r=state.round, wrong=count('待重练'),due=count('到期复习'),n=Object.keys(stats).length;
  const recite=mode==='背诵',mistake=tab==='错题';
  const special=[
@@ -96,8 +112,13 @@ function openHome(tab='练习',reset=true){
  ];
  const headline=mistake?'错题重练':recite?'闭卷背诵':'期末练习';
  const note=mistake?'独立答对后，题目自动移出错题本。':recite?'先口述，再翻卡核对。给自己的回忆打个分。':'';
- const carry=r&&done(r)<r.ids.length?button('resume',icon('start',16)+'继续'+r.mode+' · '+done(r)+' / '+r.ids.length,'primary'):'';
+ const hasCarry=!!(r&&done(r)<r.ids.length);
+ const sameCarry=hasCarry&&!mistake&&r.mode===mode;
+ const carry=hasCarry?button('resume',icon('start',16)+'继续'+r.mode+' · '+done(r)+' / '+r.ids.length,sameCarry?'primary':'outline'):'';
  const quick=mistake?(wrong?go('quick','重练 '+Math.min(5,wrong)+' 题'):''):go('quick',recite?'背 5 张核心卡':'快速练 5 题');
+ const heroBtns=sameCarry?carry+button('new','新开一轮','link'):
+  hasCarry?(quick?quick+carry:carry+(mistake?button('练习','返回练习','outline'):'')):
+  quick+(mistake?button('练习','返回练习','outline'):recite?button('due','复习到期卡','outline'):button('背诵',icon('card')+'翻卡背诵','outline'));
  render(tab,`<section class="hero">
  <div class="intro"><div class="kicker">${icon('signal',20)}传感器技术及应用 A</div>
  <h1>${headline}</h1>
@@ -105,7 +126,7 @@ function openHome(tab='练习',reset=true){
  ${button('all',`<strong>${n}<small> / ${qs.length}</small></strong>已练习`)}
  ${button('错题',`<strong>${wrong}</strong>待重练`)}
  ${button('due',`<strong>${due}</strong>到期复习`)}</div>`}
- <div class="row">${carry||quick}${carry?button('new','新开一轮','link'):mistake?button('练习','返回练习','outline'):recite?button('due','复习到期卡','outline'):button('背诵',icon('card')+'翻卡背诵','outline')}</div></div>
+ <div class="row">${heroBtns}</div></div>
  ${instrument()}</section>
  <div class="columns"><section class="panel config" id="filter">
  <div class="between"><h2>${mistake?'筛选错题':recite?'选择背诵卡':'自选练习'}</h2>${button('clear','重置筛选','link muted')}</div>
@@ -137,7 +158,7 @@ function filterTo(opts){
  f={...defaults(),...opts};openHome(mode,false);$('#filter').scrollIntoView({block:'start'})
 }
 function listBank(){
- modal('题目列表 · '+pool.length,`<div class="banklist">${pool.map(q=>button('one:'+q.id,`<small>${q.id}　${q.type} · ${q.tag}　${state.stars[q.id]?'★ ':''}${stats[q.id]?(stats[q.id].ok?'通过':'待重练'):'未练'}</small><span>${esc(q.q)}</span>`)).join('')}</div>`)
+ modal('题目列表 · '+pool.length,`<div class="banklist">${pool.map(q=>button('one:'+q.id,`<small>${q.id}　${q.type} · ${esc(q.tag)}　${state.stars[q.id]?'★ ':''}${stats[q.id]?(stats[q.id].ok?'通过':'待重练'):'未练'}</small><span>${esc(q.q)}</span>`)).join('')}</div>`)
 }
 function sample(arr,n,random=true){
  if(!random)return arr.slice(0,n);
@@ -186,7 +207,7 @@ function resume(){
   else body=`<div class="entry"><input id="entry" aria-label="填写答案" value="${esc(w.user)}" maxlength="120" autocomplete="off" placeholder="${q.type==='计算'?'只填数值，注意正负号':'输入答案'}"><b>${esc(q.unit||'')}</b>${button('submit','提交','primary')}</div>`;
  }else if(opts&&!open)body=`<div class="memoryOpts">${opts.map((x,i)=>`<p>${letters[i]}.　${esc(x)}</p>`).join('')}</div>`;
  const status=!graded?'对照答案':w.ok?(self?'已记住':'回答正确'):'待重练';
- const unit=q.unit&&q.unit!=='无量纲'?' '+q.unit:'';
+ const unit=fmtUnit(q);
  if(open){
   body+=`<section id="solution" class="explain ${graded&&!w.ok?'review':''}">
    <div class="between"><b>${icon(!graded?'book':w.ok?'tick':'reload')}${status}</b>
@@ -195,9 +216,9 @@ function resume(){
    <p>${rich(q.why)}</p>
    <small>${icon('book',15)}${esc(q.src)}</small></section>`;
  }
- let actions=graded?`<span class="sub">${w.ok?'已安排间隔复习':'10 分钟后进入到期复习'}</span>${go('next',done(r)===total?'查看本轮结果':r.i===total-1?'继续未答题':'下一题')}`:
-  open?button('miss',icon('reload')+'还需复习','outline')+button('remember',icon('tick')+'记住了','primary'):
-  self?`<span class="sub">先独立回忆，再核对要点</span>${button('reveal',icon('flip')+(card?'翻看答案':'对照答案'),'primary')}`:
+ let actions=graded?`<span class="sub">${w.ok?'已安排间隔复习':'10 分钟后进入到期复习'}</span>${button('next',(done(r)===total?'查看本轮结果':r.i===total-1?'继续未答题':'下一题')+icon('arrow'),'primary','title="快捷键 Enter"')}`:
+  open?button('miss',icon('reload')+'还需复习','outline','title="快捷键 1"')+button('remember',icon('tick')+'记住了','primary','title="快捷键 2"'):
+  self?`<span class="sub">先独立回忆，再核对要点</span>${button('reveal',icon('flip')+(card?'翻看答案':'对照答案'),'primary','title="快捷键 空格"')}`:
   `<span class="sub">${opts?'选择后立即判分':'按回车也可提交'}</span>${button('skip',icon('eye')+'看解析并重练','link muted')}`;
  render(mode,`<div class="roundNav between">${button('back',icon('prev')+'暂停返回','link')}
  <div class="row"><span class="sub">${r.i+1} / ${total}</span>${button('sheet',icon('menu')+'答题卡','outline compact')}</div></div>
@@ -224,11 +245,27 @@ function commit(ok){
  indexLog();resume();showAnswer()
 }
 function normalize(v){return String(v).normalize('NFKC').toLowerCase().replace(/[−﹣–]/g,'-').replace(/\s+/g,'').replace(/[。.]$/,'')}
+function unitVariants(u){
+ if(!u||u==='无量纲')return [];
+ const set=new Set([normalize(u)]);
+ for(const s of [...set]){
+  set.add(s.replace(/[μµ]/g,'u'));
+  set.add(s.replace(/με/g,'uε'));
+  set.add(s.replace(/με/g,'ue'));
+  set.add(s.replace(/°c/g,'c'));
+  set.add(s.replace(/[ωΩ]/g,'ohm'));
+  set.add(s.replace(/m\/s2/g,'m/s^2'));
+  set.add(s.replace(/n·mm/g,'n*mm'));
+  set.add(s.replace(/n·mm/g,'nmm'));
+ }
+ return [...set].filter(Boolean).sort((a,b)=>b.length-a.length)
+}
 function judge(q,s){
  let val=normalize(s);if(!val)return false;
  if(q.type==='计算'){
-  const suffix=normalize(q.unit||'');
-  if(suffix&&val.endsWith(suffix))val=val.slice(0,-suffix.length);
+  for(const suffix of unitVariants(q.unit)){
+   if(val.endsWith(suffix)){val=val.slice(0,-suffix.length);break}
+  }
   if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/.test(val))return false;
   return Math.abs(Number(val)-Number(q.a))<=q.tol+1e-10
  }
@@ -289,7 +326,7 @@ function record(i){
  const x=state.log[i],q=by.get(x.id);
  modal('作答回顾',`<small>${new Date(x.time).toLocaleString('zh-CN')} · ${x.mode} · ${x.ok?'通过':'待重练'}</small><h3>${rich(q.q)}</h3>
  ${q.fig?figure(q):''}<p>我的作答　${rich(x.user)||'未填写'}</p>
- <div class="explain"><b>${rich(q.a)} ${esc(q.unit)}</b><p>${rich(q.why)}</p><small>${esc(q.src)}</small></div>${button('one:'+q.id,'再练一遍','primary')}`)
+ <div class="explain"><b>${rich(q.a)}${esc(fmtUnit(q))}</b><p>${rich(q.why)}</p><small>${esc(q.src)}</small></div>${button('one:'+q.id,'再练一遍','primary')}`)
 }
 
 function storage(){
@@ -320,10 +357,17 @@ function info(){
  <p>练习模式下，单选、判断、填空和计算自动核对。填空可自行确认同义答案。简答和识图请先作答，再逐项核对要点并自评。背诵模式下所有题目都可先口述再翻卡。</p>
  <p>答错、未记住或直接看解析的题进入待重练，10 分钟后也会列为到期。连续通过按 1、2、4、7 天安排复习。已练数按题号去重，学情次数包含重复练习和自评。</p>`)
 }
+function closeDialog(){
+ if(dialog.open)dialog.close();
+ if(location.hash==='#formulas')syncHash(homeHash(screen))
+}
 function dispatchAction(action){
  const [a,p]=action.split(':');
- if(dialog.open&&!['export','import'].includes(a))dialog.close();
- if(navs.includes(a))return openHome(a);
+ if(dialog.open&&!['export','import'].includes(a))closeDialog();
+ if(navs.includes(a)){
+  if(state.round&&done(state.round)===state.round.ids.length){state.round=null;save()}
+  return openHome(a)
+ }
  const r=state.round;
  switch(a){
  case 'clear':openHome(screen);$('#filter').scrollIntoView();break;
@@ -368,7 +412,8 @@ function dispatchAction(action){
  case 'remember':commit(true);break;
  case 'miss':commit(false);break;
  case 'accept':{
-  const w=work(),x=state.log.findLast(z=>z.id===nowQ().id&&z.time===w.time);
+  const w=work();let x;
+  for(let i=state.log.length-1;i>=0;i--)if(state.log[i].id===nowQ().id&&state.log[i].time===w.time){x=state.log[i];break}
   if(x){x.ok=w.ok=true;indexLog();resume();showAnswer()}break
  }
  case 'expand':modal('结构示意图',figure(nowQ())+`<p>${rich(nowQ().q)}</p>`,true);break;
@@ -383,7 +428,7 @@ function dispatchAction(action){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-go]');if(b&&!b.disabled)dispatchAction(b.dataset.go);
- if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
+ if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog()}
 });
 root.addEventListener('change',e=>{
  const t=e.target;
@@ -398,13 +443,19 @@ root.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(dialog.open||!$('.question')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.repeat)return;
- if(e.target.matches('input, textarea')){
+ if(e.target.matches?.('input, textarea')){
   if(e.target.tagName==='INPUT'&&e.key==='Enter')submit();return
  }
  if(e.key==='ArrowRight')dispatchAction('forward');
  if(e.key==='ArrowLeft')dispatchAction('prev');
- if(/^[1-4]$/.test(e.key))$(`[data-go="pick:${+e.key-1}"]`)?.click();
- if(e.key===' '&&!e.target.matches('button')){e.preventDefault();$('[data-go="reveal"]')?.click()}
+ if(/^[1-4]$/.test(e.key)){
+  const pick=$(`[data-go="pick:${+e.key-1}"]`);
+  if(pick)pick.click();
+  else if(e.key==='1')$('[data-go="miss"]')?.click();
+  else if(e.key==='2')$('[data-go="remember"]')?.click();
+ }
+ if(e.key==='Enter'&&!e.target.matches?.('button'))$('[data-go="next"]')?.click();
+ if(e.key===' '&&!e.target.matches?.('button')){e.preventDefault();$('[data-go="reveal"]')?.click()}
 });
 let swipe;
 root.addEventListener('touchstart',e=>{
@@ -423,13 +474,17 @@ root.addEventListener('touchend',e=>{
   dispatchAction(dx<0?'forward':'prev')
  }
 },{passive:false});
+dialog.addEventListener('close',()=>{
+ if(location.hash==='#formulas')syncHash(homeHash(screen))
+});
 function landing(){
  if(dialog.open)dialog.close();
+ if(state.round&&done(state.round)===state.round.ids.length){state.round=null;save()}
  const section=location.hash.slice(1);
+ if(section==='figures'){f={...defaults(),type:'识图'};openHome('练习',false);$('#filter').scrollIntoView({block:'start'});return}
+ if(section==='calibration'){f={...defaults(),ch:2,type:'计算'};openHome('练习',false);$('#filter').scrollIntoView({block:'start'});return}
  openHome(({cards:'背诵',mistakes:'错题',stats:'学情'})[section]||'练习');
- if(section==='figures')filterTo({type:'识图'});
- if(section==='calibration')filterTo({ch:2,type:'计算'});
- if(section==='formulas')dispatchAction('formula');
+ if(section==='formulas'){dispatchAction('formula');syncHash('formulas')}
 }
 indexLog();landing();
 window.addEventListener('hashchange',landing);
