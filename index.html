@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f0">
+<meta name="description" content="传感器技术及应用 A 期末自习室。按章刷题、翻卡背诵，练习标定计算、结构识图与原理简答。">
+<meta name="referrer" content="no-referrer">
+<title>传感器自习室 · 期末复习</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav>
+<button class="brand" data-go="练习"><img width="36" height="36" alt="" src="mark.svg">传感器自习室</button>
+<div id="tabs"></div>
+<button id="save" data-go="存档"><i></i>本机存档</button>
+</nav></header>
+<div id="warn" role="alert" hidden></div>
+<main id="main"><p>正在整理题卡…</p><noscript>请在浏览器中开启 JavaScript 以使用题库。</noscript></main>
+<dialog id="modal" aria-labelledby="dTitle"><div id="inside"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<input id="file" hidden type="file" accept=".json,application/json">
+<script src="bank.js"></script>
+<script src="art.js"></script>
+<script src="figures.js"></script>
+<script src="formula.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
